@@ -24,8 +24,6 @@ import (
 	"reflect"
 	"time"
 
-	"go.uber.org/multierr"
-
 	"github.com/go-faster/errors"
 )
 
@@ -397,7 +395,7 @@ func (d *decoder) terror(n *Node, tag string, out reflect.Value) {
 func (d *decoder) mapCustomError(err error) bool {
 	var e *TypeError
 	if errors.As(err, &e) {
-		d.terrors = append(d.terrors, multierr.Errors(e.Group)...)
+		d.terrors = append(d.terrors, flatten(e.Group)...)
 		return false
 	}
 	if err != nil {
@@ -419,7 +417,7 @@ func (d *decoder) callObsoleteUnmarshaler(n *Node, u obsoleteUnmarshaler) (good 
 			issues := d.terrors[terrlen:]
 			d.terrors = d.terrors[:terrlen]
 			return &TypeError{
-				Group: multierr.Combine(issues...),
+				Group: joinErrors(issues...),
 			}
 		}
 		return nil
