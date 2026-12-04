@@ -1,6 +1,7 @@
 package yaml
 
 import (
+	stderrors "errors"
 	"fmt"
 	"reflect"
 
@@ -145,9 +146,24 @@ func (s *MarshalError) Error() string {
 // unmarshaled partially.
 //
 // Group is a multi-error which contains all errors that occurred.
-// Use multierr.Errors to get a list of all errors.
+// Inspect it with errors.As / errors.Is, or via the Unwrap() []error
+// interface implemented by errors.Join results.
 type TypeError struct {
 	Group error
+}
+
+func joinErrors(errs ...error) error {
+	return stderrors.Join(errs...)
+}
+
+func flatten(err error) []error {
+	if err == nil {
+		return nil
+	}
+	if u, ok := err.(interface{ Unwrap() []error }); ok {
+		return u.Unwrap()
+	}
+	return []error{err}
 }
 
 // Unwrap returns the underlying error.
